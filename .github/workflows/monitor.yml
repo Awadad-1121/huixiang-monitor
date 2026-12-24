@@ -46,10 +46,32 @@ jobs:
 
       - name: 提交状态文件
         run: |
-          if [ -z "$(git status --porcelain monitor_state.json)" ]; then
-            echo "状态未变化，跳过提交"
+          SHOULD_COMMIT=0
+          REASON=""
+          # 1) 发现新问卷：必须提交，否则下轮会重复通知
+          if [ -n "$NEW_FOUND" ] && [ "$NEW_FOUND" != "0" ]; then
+            SHOULD_COMMIT=1
+            REASON="发现 $NEW_FOUND 条新问卷"
+          fi
+          # 2) 保活：超过 30 天未提交过状态文件则提交一次，
+          #    避免仓库连续 60 天无活动触发 GitHub 自动停用定时任务
+          LAST_TS=$(git log -1 --format=%ct -- monitor_state.json 2>/dev/null || echo 0)
+          NOW_TS=$(date +%s)
+          if [ "$LAST_TS" -gt 0 ] && [ $(( (NOW_TS - LAST_TS) / 86400 )) -ge 30 ]; then
+            SHOULD_COMMIT=1
+            REASON="距今已超过 30 天，执行保活提交"
+          fi
+
+          if [ "$SHOULD_COMMIT" != "1" ]; then
+            echo "无新问卷，跳过提交"
             exit 0
           fi
+          if [ -z "$(git status --porcelain monitor_state.json)" ]; then
+            echo "状态文件无变化，跳过提交"
+            exit 0
+          fi
+
+          echo "提交原因：$REASON"
           git config user.name "questionnaire-monitor-bot"
           git config user.email "actions@users.noreply.github.com"
           git add monitor_state.json

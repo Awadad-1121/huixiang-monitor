@@ -420,11 +420,19 @@ def main():
 
     if not args.loop:
         try:
-            run_once(cfg, args.state, init_mode=args.init,
-                     dry_run=args.dry_run, log_file=args.log)
+            new_hits = run_once(cfg, args.state, init_mode=args.init,
+                                dry_run=args.dry_run, log_file=args.log)
         except RuntimeError as exc:
             log(str(exc), log_file=args.log)
             return 2
+        # 供 CI 判断是否需要提交状态文件：只有发现新问卷才提交
+        env_file = os.environ.get("GITHUB_ENV")
+        if env_file:
+            try:
+                with open(env_file, "a", encoding="utf-8") as f:
+                    f.write("NEW_FOUND=%d\n" % len(new_hits or []))
+            except OSError:
+                pass
         return 0
 
     log("开始常驻监控，间隔 %d 秒（Ctrl+C 退出）" % interval, log_file=args.log)
