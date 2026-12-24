@@ -1,5 +1,6 @@
 monitor.log
 monitor.out
 monitor.pid
+.new_count
 __pycache__/
 *.pyc

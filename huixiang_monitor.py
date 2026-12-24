@@ -405,6 +405,7 @@ def main():
     ap.add_argument("--interval", type=int, default=0, help="轮询间隔秒数（默认取配置）")
     ap.add_argument("--dry-run", action="store_true", help="不写状态、不推送")
     ap.add_argument("--test-notify", action="store_true", help="测试通知渠道")
+    ap.add_argument("--count-out", default="", help="把本轮新增数量写入指定文件（供 CI 循环判断）")
     args = ap.parse_args()
 
     cfg = load_json(args.config, {})
@@ -431,6 +432,13 @@ def main():
             try:
                 with open(env_file, "a", encoding="utf-8") as f:
                     f.write("NEW_FOUND=%d\n" % len(new_hits or []))
+            except OSError:
+                pass
+        # 循环模式：把本轮新增数量写入指定文件，供外层脚本判断是否需要提交
+        if args.count_out:
+            try:
+                with open(args.count_out, "w", encoding="utf-8") as f:
+                    f.write("%d" % len(new_hits or []))
             except OSError:
                 pass
         return 0

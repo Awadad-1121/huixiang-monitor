@@ -1,15 +1,20 @@
-# 定时巡检：每5分钟运行一次（GitHub schedule）
+# 持续巡检：单次运行内部每 5 分钟检查一次，连续跑约 5.5 小时
+# 触发（schedule / 手动 / 每小时的兜底 dispatch）只负责"接力"，不负责检查频率
 name: 回响数据新问卷监控
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "0 * * * *"
   workflow_dispatch:
     inputs:
       test_notify:
         description: "发送测试邮件验证配置（不检查问卷）"
         type: boolean
         default: false
+      rounds:
+        description: "循环轮数（默认 66 轮 ≈ 5.5 小时，每轮 5 分钟）"
+        type: string
+        default: "66"
 
 permissions:
   contents: write
@@ -21,60 +26,36 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 355
     steps:
       - name: 拉取仓库
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: 设置 Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: 执行监控检查
+      - name: 发送测试通知
+        if: inputs.test_notify == true
         env:
           MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
         run: |
-          if [ "${{ inputs.test_notify }}" = "true" ]; then
-            python3 huixiang_monitor.py --test-notify --log monitor.log
-          else
-            python3 huixiang_monitor.py --log monitor.log
-          fi
-          echo "--- 最近日志 ---"
+          python3 huixiang_monitor.py --test-notify --log monitor.log
           tail -n 12 monitor.log || true
 
-      - name: 提交状态文件
+      - name: 持续监控循环
+        if: inputs.test_notify != true
+        env:
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          ROUNDS: ${{ inputs.rounds || '66' }}
+          INTERVAL: "300"
         run: |
-          SHOULD_COMMIT=0
-          REASON=""
-          # 1) 发现新问卷：必须提交，否则下轮会重复通知
-          if [ -n "$NEW_FOUND" ] && [ "$NEW_FOUND" != "0" ]; then
-            SHOULD_COMMIT=1
-            REASON="发现 $NEW_FOUND 条新问卷"
-          fi
-          # 2) 保活：超过 30 天未提交过状态文件则提交一次，
-          #    避免仓库连续 60 天无活动触发 GitHub 自动停用定时任务
-          LAST_TS=$(git log -1 --format=%ct -- monitor_state.json 2>/dev/null || echo 0)
-          NOW_TS=$(date +%s)
-          if [ "$LAST_TS" -gt 0 ] && [ $(( (NOW_TS - LAST_TS) / 86400 )) -ge 30 ]; then
-            SHOULD_COMMIT=1
-            REASON="距今已超过 30 天，执行保活提交"
-          fi
-
-          if [ "$SHOULD_COMMIT" != "1" ]; then
-            echo "无新问卷，跳过提交"
-            exit 0
-          fi
-          if [ -z "$(git status --porcelain monitor_state.json)" ]; then
-            echo "状态文件无变化，跳过提交"
-            exit 0
-          fi
-
-          echo "提交原因：$REASON"
-          git config user.name "questionnaire-monitor-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add monitor_state.json
-          git commit -m "chore: 更新问卷状态 $(date -u '+%Y-%m-%d %H:%M UTC')"
-          git push
+          chmod +x run_loop.sh
+          ./run_loop.sh
