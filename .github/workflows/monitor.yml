@@ -1,3 +1,4 @@
+# 定时巡检：每5分钟运行一次（GitHub schedule）
 name: 回响数据新问卷监控
 
 on:
