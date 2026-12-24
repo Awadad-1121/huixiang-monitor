@@ -2,7 +2,7 @@ name: 回响数据新问卷监控
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       test_notify:

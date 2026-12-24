@@ -1,5 +1,5 @@
 {
-  "interval": 600,
+  "interval": 300,
   "fetch": {
     "page_size": 100
   },

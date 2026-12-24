@@ -1,6 +1,6 @@
 # 回响数据新问卷监控
 
-每 10 分钟自动检测 [回响数据](https://www.huixiangdata.com/dataUniverse) 的在架问卷，
+每 5 分钟自动检测 [回响数据](https://www.huixiangdata.com/dataUniverse) 的在架问卷，
 发现新上线问卷就发邮件提醒。跑在 GitHub Actions 上，不依赖任何常驻服务器。
 
 ## 原理
