@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
+    inputs:
+      test_notify:
+        description: "发送测试邮件验证配置（不检查问卷）"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,7 +36,11 @@ jobs:
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
         run: |
-          python3 huixiang_monitor.py --log monitor.log
+          if [ "${{ inputs.test_notify }}" = "true" ]; then
+            python3 huixiang_monitor.py --test-notify --log monitor.log
+          else
+            python3 huixiang_monitor.py --log monitor.log
+          fi
           echo "--- 最近日志 ---"
           tail -n 12 monitor.log || true
 
