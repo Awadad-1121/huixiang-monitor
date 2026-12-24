@@ -20,11 +20,9 @@
     "email": {
       "smtp_host": "smtp.qq.com",
       "smtp_port": 465,
-      "user": "1374532002@qq.com",
+      "user": "",
       "password": "",
-      "to": [
-        "1374532002@qq.com"
-      ]
+      "to": []
     }
   }
 }

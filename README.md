@@ -20,6 +20,9 @@
 | `MAIL_USER` | 发件邮箱地址 |
 | `MAIL_TO` | 收件邮箱，多个用英文逗号分隔 |
 
+仓库里的 `monitor_config.json` 中 `email.user` / `email.password` 故意留空，
+真实值全部由上面三个 Secrets 在运行时注入，因此邮箱和授权码不会出现在代码里。
+
 筛选条件、通知渠道在 `monitor_config.json` 里调（价格下限、关键词、排除词等）。
 
 ## 手动触发
