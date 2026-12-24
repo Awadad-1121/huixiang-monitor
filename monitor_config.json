@@ -1,0 +1,30 @@
+{
+  "interval": 600,
+  "fetch": {
+    "page_size": 100
+  },
+  "filters": {
+    "min_price": 0,
+    "keywords": [],
+    "exclude_keywords": []
+  },
+  "notify": {
+    "channels": [
+      "email"
+    ],
+    "feishu_webhook": "",
+    "wecom_webhook": "",
+    "dingtalk_webhook": "",
+    "serverchan_key": "",
+    "bark_url": "",
+    "email": {
+      "smtp_host": "smtp.qq.com",
+      "smtp_port": 465,
+      "user": "1374532002@qq.com",
+      "password": "",
+      "to": [
+        "1374532002@qq.com"
+      ]
+    }
+  }
+}

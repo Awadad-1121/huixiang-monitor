@@ -1,0 +1,5 @@
+monitor.log
+monitor.out
+monitor.pid
+__pycache__/
+*.pyc

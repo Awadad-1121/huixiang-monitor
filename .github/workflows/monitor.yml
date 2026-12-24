@@ -1,0 +1,48 @@
+name: 回响数据新问卷监控
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: questionnaire-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 拉取仓库
+        uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 执行监控检查
+        env:
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          python3 huixiang_monitor.py --log monitor.log
+          echo "--- 最近日志 ---"
+          tail -n 12 monitor.log || true
+
+      - name: 提交状态文件
+        run: |
+          if [ -z "$(git status --porcelain monitor_state.json)" ]; then
+            echo "状态未变化，跳过提交"
+            exit 0
+          fi
+          git config user.name "questionnaire-monitor-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add monitor_state.json
+          git commit -m "chore: 更新问卷状态 $(date -u '+%Y-%m-%d %H:%M UTC')"
+          git push
