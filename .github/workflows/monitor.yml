@@ -1,4 +1,4 @@
-# 持续巡检：单次运行内部每 5 分钟检查一次，连续跑约 5.5 小时
+# 持续巡检：单次运行内部每 3 分钟检查一次，连续跑约 5.5 小时
 # 触发（schedule / 手动 / 每小时的兜底 dispatch）只负责"接力"，不负责检查频率
 name: 回响数据新问卷监控
 
@@ -12,9 +12,9 @@ on:
         type: boolean
         default: false
       rounds:
-        description: "循环轮数（默认 66 轮 ≈ 5.5 小时，每轮 5 分钟）"
+        description: "循环轮数（默认 110 轮 ≈ 5.5 小时，每轮 3 分钟）"
         type: string
-        default: "66"
+        default: "110"
 
 permissions:
   contents: write
@@ -54,8 +54,8 @@ jobs:
           MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
-          ROUNDS: ${{ inputs.rounds || '66' }}
-          INTERVAL: "300"
+          ROUNDS: ${{ inputs.rounds || '110' }}
+          INTERVAL: "180"
         run: |
           chmod +x run_loop.sh
           ./run_loop.sh

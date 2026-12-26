@@ -1,10 +1,10 @@
 #!/bin/bash
 # 持续监控循环：每 INTERVAL 秒检查一次，共 ROUNDS 轮
-# 设计意图：单次 GitHub Actions 运行覆盖数小时，靠轮次而不是靠 schedule 频率保证 5 分钟粒度
+# 设计意图：单次 GitHub Actions 运行覆盖数小时，靠轮次而不是靠 schedule 频率保证 3 分钟粒度
 set -u
 
-ROUNDS="${ROUNDS:-66}"
-INTERVAL="${INTERVAL:-300}"
+ROUNDS="${ROUNDS:-110}"
+INTERVAL="${INTERVAL:-180}"
 COUNT_FILE=".new_count"
 BRANCH="main"
 
