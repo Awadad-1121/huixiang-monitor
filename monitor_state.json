@@ -440,8 +440,22 @@
       "created_at": "2026-12-28 09:48:25",
       "stop_at": "2027-01-07 12:04:48",
       "notified": true
+    },
+    "bef6b3fcdb9945229dcf03e26fd343f5": {
+      "title": "变革型导师与研究生创新投入调查问卷",
+      "first_seen": "2026-12-28 04:10:52",
+      "created_at": "2026-12-28 11:36:31",
+      "stop_at": "2027-01-04 12:09:05",
+      "notified": true
+    },
+    "88a1a7c40be84c8ab0dd3a425b369f8c": {
+      "title": "AI参与政策过程的公众态度调查",
+      "first_seen": "2026-12-28 04:10:52",
+      "created_at": "2026-12-28 11:12:18",
+      "stop_at": "2027-01-04 12:07:45",
+      "notified": true
     }
   },
-  "last_check": "2026-12-28 04:07:45",
-  "last_count": 13
+  "last_check": "2026-12-28 04:10:52",
+  "last_count": 15
 }
