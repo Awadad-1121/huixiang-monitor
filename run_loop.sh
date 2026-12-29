@@ -3,8 +3,8 @@
 # 设计意图：单次 GitHub Actions 运行覆盖数小时，靠轮次而不是靠 schedule 频率保证 3 分钟粒度
 set -u
 
-ROUNDS="${ROUNDS:-110}"
-INTERVAL="${INTERVAL:-180}"
+ROUNDS="${ROUNDS:-300}"
+INTERVAL="${INTERVAL:-60}"
 COUNT_FILE=".new_count"
 BRANCH="main"
 

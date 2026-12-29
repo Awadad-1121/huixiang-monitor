@@ -54,8 +54,8 @@ jobs:
           MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
-          ROUNDS: ${{ inputs.rounds || '110' }}
-          INTERVAL: "180"
+          ROUNDS: ${{ inputs.rounds || '300' }}
+          INTERVAL: "60"
         run: |
           chmod +x run_loop.sh
           ./run_loop.sh

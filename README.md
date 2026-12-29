@@ -56,5 +56,5 @@ python3 huixiang_monitor.py --init     # 重建基线
 
 ## 注意
 
-- 单个 job 上限 6 小时，本仓库设 `timeout-minutes: 355`，循环 110 轮约 331 分钟，留有余量。
+- 单个 job 上限 6 小时，本仓库设 `timeout-minutes: 355`，循环 300 轮约 311 分钟，留有余量。
 - 仓库如果连续 60 天没有任何提交活动，schedule 会被 GitHub 自动暂停。本仓库只在出现新问卷时提交，因此额外加了保活逻辑：距上次提交超过 30 天会自动补一次提交。若仍被暂停，点一次 Run workflow 即可恢复。
