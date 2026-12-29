@@ -18,6 +18,7 @@
 """
 
 import argparse
+import html
 import json
 import os
 import smtplib
@@ -29,6 +30,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime
 from email.header import Header
+from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formataddr
 
@@ -282,6 +284,41 @@ def notify_bark(cfg, title, text):
         return "失败", str(exc)
 
 
+def email_html(title, text):
+    """把纯文本通知转成单列卡片式 HTML，链接做成可点按钮（手机邮件客户端也不塌架）"""
+    esc = html.escape
+    cards = []
+    for block in text.split("\n\n"):
+        lines = [ln.strip() for ln in block.split("\n") if ln.strip()]
+        if not lines:
+            continue
+        inner = ['<div style="font-size:15px;font-weight:600;color:#111111;'
+                 'line-height:1.5;margin-bottom:6px">%s</div>' % esc(lines[0])]
+        for line in lines[1:]:
+            if line.startswith("链接 http"):
+                url = line[3:].strip()
+                inner.append(
+                    '<div style="margin:10px 0 6px">'
+                    '<a href="%s" target="_blank" rel="noopener" '
+                    'style="display:inline-block;background:#1a73e8;color:#ffffff;'
+                    'font-size:14px;line-height:1.2;padding:10px 20px;'
+                    'border-radius:6px;text-decoration:none">打开问卷</a></div>'
+                    % esc(url, quote=True))
+                inner.append('<div style="font-size:12px;color:#9aa0a6;'
+                             'word-break:break-all">%s</div>' % esc(url))
+            else:
+                inner.append('<div style="font-size:13px;color:#444444;'
+                             'line-height:1.7">%s</div>' % esc(line))
+        cards.append('<div style="background:#f8f9fa;border-radius:8px;'
+                     'padding:12px 14px;margin:0 0 10px">%s</div>' % "".join(inner))
+    return ('<div style="margin:0;padding:0;background:#ffffff">'
+            '<div style="max-width:600px;margin:0 auto;padding:16px 14px;'
+            "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;"
+            'color:#222222">'
+            '<div style="font-size:16px;font-weight:700;margin-bottom:12px">%s</div>'
+            '%s</div></div>') % (esc(title), "".join(cards))
+
+
 def notify_email(cfg, title, text):
     em = cfg.get("email") or {}
     host, user, pwd = em.get("smtp_host"), em.get("user"), em.get("password")
@@ -290,10 +327,12 @@ def notify_email(cfg, title, text):
         return "跳过", "邮件配置不完整"
     port = int(em.get("smtp_port") or 465)
     try:
-        msg = MIMEText(text, "plain", "utf-8")
+        msg = MIMEMultipart("alternative")
         msg["Subject"] = Header(title, "utf-8")
         msg["From"] = formataddr((str(Header("问卷监控", "utf-8")), user))
         msg["To"] = ", ".join(to)
+        msg.attach(MIMEText(text, "plain", "utf-8"))
+        msg.attach(MIMEText(email_html(title, text), "html", "utf-8"))
         ctx = ssl.create_default_context()
         if port == 465:
             with smtplib.SMTP_SSL(host, port, timeout=20, context=ctx) as s:
