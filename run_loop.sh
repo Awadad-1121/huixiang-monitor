@@ -25,6 +25,7 @@ commit_and_push() {
     fi
 
     git add monitor_state.json
+    [ -f "notified_ids.txt" ] && git add notified_ids.txt
     if git diff --cached --quiet; then
         echo "状态文件无变化，跳过提交"
         return 0
@@ -34,7 +35,9 @@ commit_and_push() {
     git config user.email "actions@users.noreply.github.com"
     git commit -m "chore: 更新问卷状态（新增 ${n} 条） $(date -u '+%Y-%m-%d %H:%M UTC')" || true
 
-    git pull --rebase --autostash "origin/$BRANCH" >/dev/null 2>&1 || {
+    # 不用 --autostash：改动已提交，避免 autostash 把状态文件改动丢失或冲回旧版本
+    git fetch -q "origin/$BRANCH" >/dev/null 2>&1 || true
+    git rebase "origin/$BRANCH" >/dev/null 2>&1 || {
         if [ -d .git/rebase-merge ] || [ -d .git/rebase-apply ]; then
             git rebase --abort >/dev/null 2>&1 || true
         fi

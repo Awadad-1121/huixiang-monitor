@@ -374,18 +374,56 @@ def send_notify(cfg, title, text, log_file=DEFAULT_LOG):
 
 
 # ---------------------------------------------------------------- 主流程
+def notified_ledger_path(state_path):
+    return os.path.join(os.path.dirname(os.path.abspath(state_path)), "notified_ids.txt")
+
+
+def load_notified_ledger(path):
+    """已发过邮件的问卷 ID 台账，append-only，只增不减。"""
+    ids = set()
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    ids.add(line.split()[0])
+    except OSError:
+        pass
+    return ids
+
+
+def append_notified_ledger(path, items):
+    if not items:
+        return
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        with open(path, "a", encoding="utf-8") as f:
+            for it in items:
+                f.write("%s %s %s\n" % (it["id"], now, it.get("title", "")))
+    except OSError as exc:
+        log("写入通知台账失败：%s" % exc)
+
+
 def run_once(cfg, state_path, init_mode=False, dry_run=False, log_file=DEFAULT_LOG):
     state = load_json(state_path, {"known": {}})
     known = state.get("known") or {}
     log_file = None if dry_run else log_file
+    ledger_path = notified_ledger_path(state_path)
+    ledger = load_notified_ledger(ledger_path)
 
     raw = fetch_all(page_size=int((cfg.get("fetch") or {}).get("page_size", 100)))
     items = [normalize(r) for r in raw if r.get("id")]
     items.sort(key=lambda x: x.get("created_at") or "", reverse=True)
     log("抓取到 %d 条在架问卷" % len(items), log_file=log_file)
 
+    # 防重保护：状态文件丢失/被回退时（known 为空），不逐条发邮件，只重建基线
+    if not known and not init_mode and items:
+        init_mode = True
+        log("状态文件为空（疑似丢失或被回退），本轮按初始化基线处理：只记录不推送", log_file=log_file)
+
     filters = cfg.get("filters") or {}
-    fresh = [it for it in items if it["id"] not in known]
+    fresh = [it for it in items
+             if it["id"] not in known and it["id"] not in ledger]
     hit = [it for it in fresh if match_filters(it, filters)]
     log("新增 %d 条，命中筛选 %d 条" % (len(fresh), len(hit)), log_file=log_file)
 
@@ -396,8 +434,11 @@ def run_once(cfg, state_path, init_mode=False, dry_run=False, log_file=DEFAULT_L
         print(body + "\n")
         if not dry_run:
             send_notify(cfg, title, body, log_file=log_file)
+            append_notified_ledger(ledger_path, hit)
     elif init_mode:
         log("初始化基线：记录 %d 条，不推送" % len(items), log_file=log_file)
+        if not dry_run:
+            append_notified_ledger(ledger_path, items)
 
     if not dry_run:
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
