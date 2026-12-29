@@ -12,9 +12,9 @@ on:
         type: boolean
         default: false
       rounds:
-        description: "循环轮数（默认 110 轮 ≈ 5.5 小时，每轮 3 分钟）"
+        description: "循环轮数（默认 300 轮 ≈ 5 小时，每轮 1 分钟）"
         type: string
-        default: "110"
+        default: "300"
 
 permissions:
   contents: write
