@@ -56,6 +56,10 @@ for i in $(seq 1 "$ROUNDS"); do
     echo ""
     echo "===== 第 ${i}/${ROUNDS} 轮 | 已运行 ${ELAPSED}s | $(date -u '+%Y-%m-%d %H:%M:%S UTC') ====="
 
+    # 每轮先对齐远端 main 的状态与台账：段启动快照可能落后于 main 最新提交，
+    # 不同步会把前一段最后几分钟已通知过的问卷当新增重发
+    python3 sync_state.py --branch "$BRANCH" || echo "状态同步异常，继续本轮"
+
     rm -f "$COUNT_FILE"
     if python3 huixiang_monitor.py --log monitor.log --count-out "$COUNT_FILE"; then
         N=$(cat "$COUNT_FILE" 2>/dev/null || echo 0)
