@@ -329,7 +329,7 @@ def notify_email(cfg, title, text):
     try:
         msg = MIMEMultipart("alternative")
         msg["Subject"] = Header(title, "utf-8")
-        msg["From"] = formataddr((str(Header("问卷监控", "utf-8")), user))
+        msg["From"] = formataddr((str(Header("回响数据监控", "utf-8")), user))
         msg["To"] = ", ".join(to)
         msg.attach(MIMEText(text, "plain", "utf-8"))
         msg.attach(MIMEText(email_html(title, text), "html", "utf-8"))
